@@ -14,6 +14,7 @@
 # and limitations under the License.
 
 import json
+import uuid
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -54,6 +55,21 @@ from ciscosecurefirewall_consts import (
     TOKEN_ENDPOINT,
     TOKEN_KEY,
 )
+
+
+FMC_IDENTIFIER_PARAMETERS = frozenset({"deployment_id", "network_group_id", "object_id", "policy_id", "rule_id"})
+
+
+def validate_fmc_identifier(value: object) -> None:
+    """Require canonical FMC UUID syntax for caller-controlled path identifiers."""
+    if not isinstance(value, str):
+        raise ValueError("FMC path identifiers must be strings")
+    try:
+        parsed = uuid.UUID(value)
+    except (ValueError, AttributeError) as exc:
+        raise ValueError("FMC path identifiers must be UUIDs") from exc
+    if str(parsed) != value.casefold():
+        raise ValueError("FMC path identifiers must use canonical UUID syntax")
 
 
 class RetVal(tuple):
@@ -1219,6 +1235,15 @@ class FP_Connector(BaseConnector):
 
     def handle_action(self, param: dict[str, Any]) -> bool:
         ret_val = phantom.APP_SUCCESS
+
+        try:
+            for parameter_name in FMC_IDENTIFIER_PARAMETERS.intersection(param):
+                parameter_value = param[parameter_name]
+                if parameter_value not in (None, ""):
+                    validate_fmc_identifier(parameter_value)
+        except ValueError as exc:
+            action_result = self.add_action_result(ActionResult(dict(param)))
+            return action_result.set_status(phantom.APP_ERROR, str(exc))
 
         # Get the action that we are supposed to execute for this App Run
         action_id = self.get_action_identifier()
