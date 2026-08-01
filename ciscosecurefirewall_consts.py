@@ -37,5 +37,5 @@ DEPLOY_DEVICES_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/deployment/depl
 DEPLOYMENT_STATUS_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/job/taskstatuses/{task_id}"
 INTRUSION_POLICY_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/intrusionpolicies"
 INTRUSION_POLICY_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/intrusionpolicies/{policy_id}"
-OBJECT_TYPES = ["Network", "Host", "Range"]
+OBJECT_TYPES = ["Network", "Host", "Range", "FQDN"]
 CLOUD_HOST = "edge.{region}.cdo.cisco.com/api/rest/v1/cdfmc"
