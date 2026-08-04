@@ -14,6 +14,7 @@
 # and limitations under the License.
 
 import json
+import uuid
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -54,6 +55,36 @@ from ciscosecurefirewall_consts import (
     TOKEN_ENDPOINT,
     TOKEN_KEY,
 )
+
+
+FMC_IDENTIFIER_PARAMETERS = frozenset({"deployment_id", "network_group_id", "object_id", "policy_id", "rule_id"})
+FMC_IDENTIFIER_LIST_PARAMETERS = frozenset(
+    {
+        "destination_networks",
+        "destination_networks_to_add",
+        "source_networks",
+        "source_networks_to_add",
+    }
+)
+OPTIONAL_EMPTY_FMC_IDENTIFIERS = frozenset(
+    {
+        ("get_access_policies", "policy_id"),
+        ("get_access_rules", "rule_id"),
+        ("list_intrusion_policies", "policy_id"),
+    }
+)
+
+
+def validate_fmc_identifier(value: object) -> None:
+    """Require canonical FMC UUID syntax for caller-controlled path identifiers."""
+    if not isinstance(value, str):
+        raise ValueError("FMC path identifiers must be strings")
+    try:
+        parsed = uuid.UUID(value)
+    except (ValueError, AttributeError) as exc:
+        raise ValueError("FMC path identifiers must be UUIDs") from exc
+    if str(parsed) != value.casefold():
+        raise ValueError("FMC path identifiers must use canonical UUID syntax")
 
 
 class RetVal(tuple):
@@ -1219,10 +1250,30 @@ class FP_Connector(BaseConnector):
 
     def handle_action(self, param: dict[str, Any]) -> bool:
         ret_val = phantom.APP_SUCCESS
-
-        # Get the action that we are supposed to execute for this App Run
         action_id = self.get_action_identifier()
 
+        try:
+            for parameter_name in FMC_IDENTIFIER_PARAMETERS.intersection(param):
+                parameter_value = param[parameter_name]
+                if parameter_value in (None, "") and (action_id, parameter_name) in OPTIONAL_EMPTY_FMC_IDENTIFIERS:
+                    continue
+                validate_fmc_identifier(parameter_value)
+            for parameter_name in FMC_IDENTIFIER_LIST_PARAMETERS.intersection(param):
+                parameter_value = param[parameter_name]
+                if parameter_value in (None, ""):
+                    continue
+                if not isinstance(parameter_value, str):
+                    raise ValueError(f"Parameter '{parameter_name}' must be a comma-separated UUID list")
+                for identifier in parameter_value.split(","):
+                    validate_fmc_identifier(identifier.strip())
+            object_type = param.get("type")
+            if object_type not in (None, "") and object_type not in OBJECT_TYPES:
+                raise ValueError(f"Parameter 'type' must be one of: {', '.join(OBJECT_TYPES)}")
+        except ValueError as exc:
+            action_result = self.add_action_result(ActionResult(dict(param)))
+            return action_result.set_status(phantom.APP_ERROR, str(exc))
+
+        # Get the action that we are supposed to execute for this App Run
         self.debug_print("action_id", self.get_action_identifier())
 
         if action_id == "test_connectivity":
