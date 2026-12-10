@@ -1,7 +1,7 @@
 # Cisco Secure Firewall
 
 Publisher: Splunk <br>
-Connector Version: 2.0.0 <br>
+Connector Version: 2.0.1 <br>
 Product Vendor: Cisco Systems <br>
 Product Name: Cisco Secure Firewall <br>
 Minimum Product Version: 6.3.0
