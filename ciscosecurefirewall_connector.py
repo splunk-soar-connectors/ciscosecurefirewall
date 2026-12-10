@@ -392,7 +392,7 @@ class FP_Connector(BaseConnector):
                         return action_result.get_status(), None
 
                 self.debug_print(f"Re-running endpoint that failed because of token error {endpoint}")
-                return self._make_rest_call(method, endpoint, action_result, json_body, headers_only, first_try=False)
+                return self._make_rest_call(method, endpoint, action_result, json_body, headers_only, first_try=False, params=params)
 
             message = "Error from server. Status Code: {} Data from server: {}".format(
                 result.status_code, result.text.replace("{", "{{").replace("}", "}}")
@@ -965,36 +965,41 @@ class FP_Connector(BaseConnector):
         if phantom.is_fail(ret_val):
             return self.get_status()
 
+        enabled = param.get("enabled")
         rule_payload = {
             "id": rule_data["id"],
             "name": param.get("name") or rule_data["name"],
             "action": param.get("action") or rule_data["action"],
             "type": rule_data["type"],
-            "enabled": param.get("enabled") or rule_data["enabled"],
+            "enabled": rule_data["enabled"] if enabled is None else enabled,
         }
 
-        current_source_networks = rule_data.get("destinationNetworks", {}).get("objects", [])
+        current_source_networks = rule_data.get("sourceNetworks") or {}
         source_networks = param.get("source_networks_to_add", "")
         source_networks = [network.strip() for network in source_networks.split(",") if network.strip()]
         ret_val, source_networks_objects = self.build_network_objects_list(source_networks, domain_uuid)
         if phantom.is_fail(ret_val):
             return ret_val
-        current_source_networks.extend(source_networks_objects)
-        current_source_networks_dic = {network["id"]: network for network in current_source_networks}
+        current_source_networks_dic = {
+            network["id"]: network for network in [*current_source_networks.get("objects", []), *source_networks_objects]
+        }
         source_networks_to_remove = param.get("source_networks_to_remove", "")
         source_networks_to_remove = [network.strip() for network in source_networks_to_remove.split(",") if network.strip()]
 
         filtered_source_networks = [value for key, value in current_source_networks_dic.items() if key not in source_networks_to_remove]
         rule_payload["sourceNetworks"] = {"objects": filtered_source_networks}
+        if "literals" in current_source_networks:
+            rule_payload["sourceNetworks"]["literals"] = current_source_networks["literals"]
 
-        current_destination_networks = rule_data.get("destinationNetworks", {}).get("objects", [])
+        current_destination_networks = rule_data.get("destinationNetworks") or {}
         destination_networks = param.get("destination_networks_to_add", "")
         destination_networks = [network.strip() for network in destination_networks.split(",") if network.strip()]
         ret_val, destination_networks_objects = self.build_network_objects_list(destination_networks, domain_uuid)
         if phantom.is_fail(ret_val):
             return ret_val
-        current_destination_networks.extend(destination_networks_objects)
-        current_destination_networks_dic = {network["id"]: network for network in current_destination_networks}
+        current_destination_networks_dic = {
+            network["id"]: network for network in [*current_destination_networks.get("objects", []), *destination_networks_objects]
+        }
         destination_networks_to_remove = param.get("destination_networks_to_remove", "")
         destination_networks_to_remove = [network.strip() for network in destination_networks_to_remove.split(",") if network.strip()]
 
@@ -1002,6 +1007,8 @@ class FP_Connector(BaseConnector):
             value for key, value in current_destination_networks_dic.items() if key not in destination_networks_to_remove
         ]
         rule_payload["destinationNetworks"] = {"objects": filtered_destination_networks}
+        if "literals" in current_destination_networks:
+            rule_payload["destinationNetworks"]["literals"] = current_destination_networks["literals"]
 
         url = ACCESS_RULES_ID_ENDPOINT.format(domain_id=domain_uuid, policy_id=policy_id, rule_id=rule_id)
         ret_val, response = self._make_rest_call("put", url, action_result, json_body=rule_payload)
@@ -1219,10 +1226,13 @@ class FP_Connector(BaseConnector):
             "description": param.get("description", "") or policy_data.get("description", ""),
             "inspectionMode": param.get("inspection_mode") or policy_data["inspectionMode"],
             "basePolicy": {"id": param.get("base_policy") or policy_data["basePolicy"]["id"]},
-            "replicate_inspection_mode": param.get("replicate_inspection_mode", False),
         }
+        replicate_inspection_mode = param.get("replicate_inspection_mode")
+        params = None
+        if replicate_inspection_mode is not None:
+            params = {"replicateInspectionMode": "true" if replicate_inspection_mode else "false"}
         url = INTRUSION_POLICY_ID_ENDPOINT.format(domain_id=domain_uuid, policy_id=policy_id)
-        ret_val, response = self._make_rest_call("put", url, action_result, json_body=payload)
+        ret_val, response = self._make_rest_call("put", url, action_result, json_body=payload, params=params)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
