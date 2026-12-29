@@ -28,14 +28,24 @@ NETWORK_GROUPS_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/object/netwo
 NETWORK_OBJECTS_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/object/{type}"
 NETWORK_OBJECT_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/object/{type}/{object_id}"
 ACCESS_POLICY_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies"
-ACCESS_POLICY_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}"
-ACCESS_RULES_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}/accessrules"
-ACCESS_RULES_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}/accessrules/{rule_id}"
+ACCESS_POLICY_ID_ENDPOINT = (
+    "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}"
+)
+ACCESS_RULES_ENDPOINT = (
+    "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}/accessrules"
+)
+ACCESS_RULES_ID_ENDPOINT = (
+    "/api/fmc_config/v1/domain/{domain_id}/policy/accesspolicies/{policy_id}/accessrules/{rule_id}"
+)
 DEVICES_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/devices/devicerecords"
-GET_DEPLOYABLE_DEVICES_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/deployment/deployabledevices"
+GET_DEPLOYABLE_DEVICES_ENDPOINT = (
+    "/api/fmc_config/v1/domain/{domain_id}/deployment/deployabledevices"
+)
 DEPLOY_DEVICES_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/deployment/deploymentrequests"
 DEPLOYMENT_STATUS_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/job/taskstatuses/{task_id}"
 INTRUSION_POLICY_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/intrusionpolicies"
-INTRUSION_POLICY_ID_ENDPOINT = "/api/fmc_config/v1/domain/{domain_id}/policy/intrusionpolicies/{policy_id}"
+INTRUSION_POLICY_ID_ENDPOINT = (
+    "/api/fmc_config/v1/domain/{domain_id}/policy/intrusionpolicies/{policy_id}"
+)
 OBJECT_TYPES = ["Network", "Host", "Range", "FQDN"]
 CLOUD_HOST = "edge.{region}.cdo.cisco.com/api/rest/v1/cdfmc"

@@ -57,7 +57,9 @@ from ciscosecurefirewall_consts import (
 )
 
 
-FMC_IDENTIFIER_PARAMETERS = frozenset({"deployment_id", "network_group_id", "object_id", "policy_id", "rule_id"})
+FMC_IDENTIFIER_PARAMETERS = frozenset(
+    {"deployment_id", "network_group_id", "object_id", "policy_id", "rule_id"}
+)
 FMC_IDENTIFIER_LIST_PARAMETERS = frozenset(
     {
         "destination_networks",
@@ -147,7 +149,9 @@ class FP_Connector(BaseConnector):
                 for token_key in (TOKEN_KEY, REFRESH_TOKEN_KEY):
                     if token_key in self._state:
                         self.debug_print(f"Decrypting {token_key}")
-                        self._state[token_key] = encryption_helper.decrypt(self._state[token_key], self.asset_id)
+                        self._state[token_key] = encryption_helper.decrypt(
+                            self._state[token_key], self.asset_id
+                        )
                 if "domains" in self._state:
                     self.domains = self._state["domains"]
             except Exception as e:
@@ -191,7 +195,9 @@ class FP_Connector(BaseConnector):
             for token_key in (TOKEN_KEY, REFRESH_TOKEN_KEY):
                 if state_to_save.get(token_key):
                     self.debug_print(f"Encrypting {token_key}")
-                    state_to_save[token_key] = encryption_helper.encrypt(state_to_save[token_key], self.asset_id)
+                    state_to_save[token_key] = encryption_helper.encrypt(
+                        state_to_save[token_key], self.asset_id
+                    )
         except Exception as e:
             self.debug_print(f"{ENCRYPTION_ERR}: {e!s}")
             self._reset_state_file()
@@ -236,7 +242,9 @@ class FP_Connector(BaseConnector):
             self.refresh_count += 1
             self.headers[REFRESH_TOKEN_KEY] = self._state[REFRESH_TOKEN_KEY]
             self.headers[TOKEN_KEY] = self._state[TOKEN_KEY]
-            ret_val, headers = self._make_rest_call("post", REFRESH_ENDPOINT, action_result, headers_only=True, first_try=False)
+            ret_val, headers = self._make_rest_call(
+                "post", REFRESH_ENDPOINT, action_result, headers_only=True, first_try=False
+            )
             if not phantom.is_fail(ret_val):
                 self.token = headers.get(TOKEN_KEY)
                 self.headers[TOKEN_KEY] = self.token
@@ -248,7 +256,9 @@ class FP_Connector(BaseConnector):
         self.debug_print("Fetching a new token")
         self.headers.pop(REFRESH_TOKEN_KEY, None)
         auth = HTTPBasicAuth(self.username, self.password)
-        ret_val, headers = self._make_rest_call("post", TOKEN_ENDPOINT, action_result, headers_only=True, first_try=True, auth=auth)
+        ret_val, headers = self._make_rest_call(
+            "post", TOKEN_ENDPOINT, action_result, headers_only=True, first_try=True, auth=auth
+        )
         if phantom.is_fail(ret_val):
             self.debug_print(f"Error {ret_val} while generating token with response {headers}")
             self._reset_state_file()
@@ -261,7 +271,9 @@ class FP_Connector(BaseConnector):
         try:
             self.domains = json.loads(headers.get("DOMAINS"))
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, "Received unexpected response from the server")
+            return action_result.set_status(
+                phantom.APP_ERROR, "Received unexpected response from the server"
+            )
 
         self.headers.update({"X-auth-access-token": self.token})
         self._update_state()
@@ -273,7 +285,9 @@ class FP_Connector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
             None,
         )
 
@@ -312,7 +326,9 @@ class FP_Connector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -378,10 +394,18 @@ class FP_Connector(BaseConnector):
 
         try:
             result = request_method(
-                url, auth=auth, headers=self.headers, json=json_body, verify=self.verify, params=params, timeout=DEFAULT_REQUEST_TIMEOUT
+                url,
+                auth=auth,
+                headers=self.headers,
+                json=json_body,
+                verify=self.verify,
+                params=params,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
             )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Error connecting to server. {e!s}"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error connecting to server. {e!s}"
+            ), None
 
         if not (200 <= result.status_code < 399):
             if result.status_code == 401 and first_try:
@@ -391,8 +415,18 @@ class FP_Connector(BaseConnector):
                     if phantom.is_fail(ret_val):
                         return action_result.get_status(), None
 
-                self.debug_print(f"Re-running endpoint that failed because of token error {endpoint}")
-                return self._make_rest_call(method, endpoint, action_result, json_body, headers_only, first_try=False, params=params)
+                self.debug_print(
+                    f"Re-running endpoint that failed because of token error {endpoint}"
+                )
+                return self._make_rest_call(
+                    method,
+                    endpoint,
+                    action_result,
+                    json_body,
+                    headers_only,
+                    first_try=False,
+                    params=params,
+                )
 
             message = "Error from server. Status Code: {} Data from server: {}".format(
                 result.status_code, result.text.replace("{", "{{").replace("}", "}}")
@@ -426,7 +460,13 @@ class FP_Connector(BaseConnector):
         self.save_progress("Connectivity test passed")
         return action_result.set_status(phantom.APP_SUCCESS)
 
-    def get_network_objects_of_type(self, object_type: str, domain_uuid: str, action_result: ActionResult, name: Optional[str] = None) -> bool:
+    def get_network_objects_of_type(
+        self,
+        object_type: str,
+        domain_uuid: str,
+        action_result: ActionResult,
+        name: Optional[str] = None,
+    ) -> bool:
         """Helper to get network objects of a particular type.
         Args:
             object_type (str): Network object type (Network, Host, Range)
@@ -483,7 +523,9 @@ class FP_Connector(BaseConnector):
 
         else:
             for object_type in OBJECT_TYPES:
-                ret_val = self.get_network_objects_of_type(object_type, domain_uuid, action_result, name)
+                ret_val = self.get_network_objects_of_type(
+                    object_type, domain_uuid, action_result, name
+                )
                 if phantom.is_fail(ret_val):
                     return action_result.get_status()
 
@@ -499,7 +541,9 @@ class FP_Connector(BaseConnector):
         Returns:
             tuple: If lookup was successfull and response object
         """
-        url = NETWORK_OBJECT_ID_ENDPOINT.format(domain_id=domain_id, type="networks", object_id=object_id)
+        url = NETWORK_OBJECT_ID_ENDPOINT.format(
+            domain_id=domain_id, type="networks", object_id=object_id
+        )
         ret_val, response = self._make_rest_call("get", url, self)
         return ret_val, response
 
@@ -538,7 +582,9 @@ class FP_Connector(BaseConnector):
         value = param.get("value") or curent_object["value"]
         payload = {"id": object_id, "name": name, "type": object_type, "value": value}
 
-        url = NETWORK_OBJECT_ID_ENDPOINT.format(domain_id=domain_uuid, type=object_type.lower() + "s", object_id=object_id)
+        url = NETWORK_OBJECT_ID_ENDPOINT.format(
+            domain_id=domain_uuid, type=object_type.lower() + "s", object_id=object_id
+        )
 
         ret_val, response = self._make_rest_call("put", url, action_result, json_body=payload)
         if phantom.is_fail(ret_val):
@@ -557,7 +603,9 @@ class FP_Connector(BaseConnector):
         object_type = param["type"]
         domain_uuid = self.get_domain_id(param.get("domain_name"))
 
-        url = NETWORK_OBJECT_ID_ENDPOINT.format(domain_id=domain_uuid, type=object_type.lower() + "s", object_id=object_id)
+        url = NETWORK_OBJECT_ID_ENDPOINT.format(
+            domain_id=domain_uuid, type=object_type.lower() + "s", object_id=object_id
+        )
         ret_val, response = self._make_rest_call("delete", url, action_result)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -585,7 +633,9 @@ class FP_Connector(BaseConnector):
             if domain_name.lower() == leaf_domain:
                 return domain["uuid"]
 
-    def list_objects(self, url: str, action_result: ActionResult, expanded: bool = False) -> tuple[bool, list]:
+    def list_objects(
+        self, url: str, action_result: ActionResult, expanded: bool = False
+    ) -> tuple[bool, list]:
         """Helper to get list any type of FMC objects (groups, policies, rules).
         Args:
             url (str): REST endpoint to query
@@ -698,10 +748,14 @@ class FP_Connector(BaseConnector):
         current_network_objects = {obj["id"] for obj in resp.get("objects", [])}
 
         network_objects_to_add = param.get("network_object_ids_to_add", "")
-        current_network_objects.update({item.strip() for item in network_objects_to_add.split(",") if item.strip()})
+        current_network_objects.update(
+            {item.strip() for item in network_objects_to_add.split(",") if item.strip()}
+        )
 
         network_objects_to_remove = param.get("network_object_ids_to_remove", "")
-        current_network_objects.difference_update({item.strip() for item in network_objects_to_remove.split(",") if item.strip()})
+        current_network_objects.difference_update(
+            {item.strip() for item in network_objects_to_remove.split(",") if item.strip()}
+        )
 
         objects = [{"id": object_id} for object_id in current_network_objects]
         resp["objects"] = objects
@@ -767,7 +821,11 @@ class FP_Connector(BaseConnector):
         domain_uuid = self.get_domain_id(param.get("domain_name"))
 
         name = param["name"]
-        payload = {"name": name, "type": "AccessPolicy", "defaultAction": {"action": param["action"].upper()}}
+        payload = {
+            "name": name,
+            "type": "AccessPolicy",
+            "defaultAction": {"action": param["action"].upper()},
+        }
         if param.get("description"):
             payload["description"] = param["description"]
 
@@ -877,7 +935,9 @@ class FP_Connector(BaseConnector):
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
-    def build_network_objects_list(self, network_ids: list, dommain_uuid: str) -> tuple[bool, Optional[list]]:
+    def build_network_objects_list(
+        self, network_ids: list, dommain_uuid: str
+    ) -> tuple[bool, Optional[list]]:
         """Helper that classifys and builds a list of network objects and groups.
         Args:
             network_ids (list): Ids of network objects and groups
@@ -916,16 +976,24 @@ class FP_Connector(BaseConnector):
         }
 
         source_networks = param.get("source_networks", "")
-        source_networks = [network.strip() for network in source_networks.split(",") if network.strip()]
+        source_networks = [
+            network.strip() for network in source_networks.split(",") if network.strip()
+        ]
 
-        ret_val, source_networks_objects = self.build_network_objects_list(source_networks, domain_uuid)
+        ret_val, source_networks_objects = self.build_network_objects_list(
+            source_networks, domain_uuid
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         rule_payload["sourceNetworks"]["objects"] = source_networks_objects
 
         destination_networks = param.get("destination_networks", "")
-        destination_networks = [network.strip() for network in destination_networks.split(",") if network.strip()]
-        ret_val, destination_networks_objects = self.build_network_objects_list(destination_networks, domain_uuid)
+        destination_networks = [
+            network.strip() for network in destination_networks.split(",") if network.strip()
+        ]
+        ret_val, destination_networks_objects = self.build_network_objects_list(
+            destination_networks, domain_uuid
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         rule_payload["destinationNetworks"]["objects"] = destination_networks_objects
@@ -937,10 +1005,14 @@ class FP_Connector(BaseConnector):
 
         action_result.add_data(response)
         summary = action_result.update_summary({})
-        summary["Message"] = f"Successfully added access control rule with name {name} to policy {policy_id}"
+        summary["Message"] = (
+            f"Successfully added access control rule with name {name} to policy {policy_id}"
+        )
         return action_result.set_status(phantom.APP_SUCCESS)
 
-    def get_access_control_rule(self, domain_id: str, policy_id: str, rule_id: str) -> tuple[bool, dict[str, Any]]:
+    def get_access_control_rule(
+        self, domain_id: str, policy_id: str, rule_id: str
+    ) -> tuple[bool, dict[str, Any]]:
         """Helper to get a specfic access control rule belonging to a specfic access policy.
         Args:
             domain_id (str): Domain to be queried
@@ -949,7 +1021,9 @@ class FP_Connector(BaseConnector):
         Returns:
             tuple: If lookup was successfull and response object
         """
-        url = ACCESS_RULES_ID_ENDPOINT.format(domain_id=domain_id, policy_id=policy_id, rule_id=rule_id)
+        url = ACCESS_RULES_ID_ENDPOINT.format(
+            domain_id=domain_id, policy_id=policy_id, rule_id=rule_id
+        )
         ret_val, response = self._make_rest_call("get", url, self)
         return ret_val, response
 
@@ -976,41 +1050,70 @@ class FP_Connector(BaseConnector):
 
         current_source_networks = rule_data.get("sourceNetworks") or {}
         source_networks = param.get("source_networks_to_add", "")
-        source_networks = [network.strip() for network in source_networks.split(",") if network.strip()]
-        ret_val, source_networks_objects = self.build_network_objects_list(source_networks, domain_uuid)
+        source_networks = [
+            network.strip() for network in source_networks.split(",") if network.strip()
+        ]
+        ret_val, source_networks_objects = self.build_network_objects_list(
+            source_networks, domain_uuid
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         current_source_networks_dic = {
-            network["id"]: network for network in [*current_source_networks.get("objects", []), *source_networks_objects]
+            network["id"]: network
+            for network in [*current_source_networks.get("objects", []), *source_networks_objects]
         }
         source_networks_to_remove = param.get("source_networks_to_remove", "")
-        source_networks_to_remove = [network.strip() for network in source_networks_to_remove.split(",") if network.strip()]
+        source_networks_to_remove = [
+            network.strip() for network in source_networks_to_remove.split(",") if network.strip()
+        ]
 
-        filtered_source_networks = [value for key, value in current_source_networks_dic.items() if key not in source_networks_to_remove]
+        filtered_source_networks = [
+            value
+            for key, value in current_source_networks_dic.items()
+            if key not in source_networks_to_remove
+        ]
         rule_payload["sourceNetworks"] = {"objects": filtered_source_networks}
         if "literals" in current_source_networks:
             rule_payload["sourceNetworks"]["literals"] = current_source_networks["literals"]
 
         current_destination_networks = rule_data.get("destinationNetworks") or {}
         destination_networks = param.get("destination_networks_to_add", "")
-        destination_networks = [network.strip() for network in destination_networks.split(",") if network.strip()]
-        ret_val, destination_networks_objects = self.build_network_objects_list(destination_networks, domain_uuid)
+        destination_networks = [
+            network.strip() for network in destination_networks.split(",") if network.strip()
+        ]
+        ret_val, destination_networks_objects = self.build_network_objects_list(
+            destination_networks, domain_uuid
+        )
         if phantom.is_fail(ret_val):
             return ret_val
         current_destination_networks_dic = {
-            network["id"]: network for network in [*current_destination_networks.get("objects", []), *destination_networks_objects]
+            network["id"]: network
+            for network in [
+                *current_destination_networks.get("objects", []),
+                *destination_networks_objects,
+            ]
         }
         destination_networks_to_remove = param.get("destination_networks_to_remove", "")
-        destination_networks_to_remove = [network.strip() for network in destination_networks_to_remove.split(",") if network.strip()]
+        destination_networks_to_remove = [
+            network.strip()
+            for network in destination_networks_to_remove.split(",")
+            if network.strip()
+        ]
 
         filtered_destination_networks = [
-            value for key, value in current_destination_networks_dic.items() if key not in destination_networks_to_remove
+            value
+            for key, value in current_destination_networks_dic.items()
+            if key not in destination_networks_to_remove
         ]
         rule_payload["destinationNetworks"] = {"objects": filtered_destination_networks}
         if "literals" in current_destination_networks:
-            rule_payload["destinationNetworks"]["literals"] = current_destination_networks["literals"]
+            rule_payload["destinationNetworks"]["literals"] = current_destination_networks[
+                "literals"
+            ]
 
-        url = ACCESS_RULES_ID_ENDPOINT.format(domain_id=domain_uuid, policy_id=policy_id, rule_id=rule_id)
+        url = ACCESS_RULES_ID_ENDPOINT.format(
+            domain_id=domain_uuid, policy_id=policy_id, rule_id=rule_id
+        )
         ret_val, response = self._make_rest_call("put", url, action_result, json_body=rule_payload)
 
         if phantom.is_fail(ret_val):
@@ -1030,7 +1133,9 @@ class FP_Connector(BaseConnector):
         rule_id = param["rule_id"]
         policy_id = param["policy_id"]
 
-        url = ACCESS_RULES_ID_ENDPOINT.format(domain_id=domain_uuid, policy_id=policy_id, rule_id=rule_id)
+        url = ACCESS_RULES_ID_ENDPOINT.format(
+            domain_id=domain_uuid, policy_id=policy_id, rule_id=rule_id
+        )
         ret_val, response = self._make_rest_call("delete", url, action_result)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1074,7 +1179,13 @@ class FP_Connector(BaseConnector):
             return action_result.get_status(), device_lst
 
         for device in deployable_devices:
-            device_lst.append({"name": device["device"]["name"], "id": device["device"]["id"], "type": device["device"]["type"]})
+            device_lst.append(
+                {
+                    "name": device["device"]["name"],
+                    "id": device["device"]["id"],
+                    "type": device["device"]["type"],
+                }
+            )
 
         return phantom.APP_SUCCESS, device_lst
 
@@ -1092,7 +1203,9 @@ class FP_Connector(BaseConnector):
         for device in devices:
             action_result.add_data(device)
 
-        action_result.update_summary({"total_deployable_deices_returned": len(action_result.get_data())})
+        action_result.update_summary(
+            {"total_deployable_deices_returned": len(action_result.get_data())}
+        )
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -1102,11 +1215,15 @@ class FP_Connector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
         domain_uuid = self.get_domain_id(param.get("domain_name"))
 
-        devices_to_deploy = [device.strip() for device in param.get("devices", "").split(",") if device.strip()]
+        devices_to_deploy = [
+            device.strip() for device in param.get("devices", "").split(",") if device.strip()
+        ]
         if not devices_to_deploy:
             ret_val, devices = self.get_deployable_devices(domain_uuid, action_result)
             if phantom.is_fail(ret_val):
-                return action_result.set_status(phantom.APP_ERROR, "Unable to get deployable devices")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Unable to get deployable devices"
+                )
             for device in devices:
                 devices_to_deploy.append(device["id"])
 
@@ -1116,7 +1233,13 @@ class FP_Connector(BaseConnector):
             return action_result.set_status(phantom.APP_SUCCESS)
 
         url = DEPLOY_DEVICES_ENDPOINT.format(domain_id=domain_uuid)
-        body = {"type": "DeploymentRequest", "version": "0", "forceDeploy": True, "ignoreWarning": True, "deviceList": devices_to_deploy}
+        body = {
+            "type": "DeploymentRequest",
+            "version": "0",
+            "forceDeploy": True,
+            "ignoreWarning": True,
+            "deviceList": devices_to_deploy,
+        }
 
         ret_val, response = self._make_rest_call("post", url, action_result, body)
 
@@ -1137,7 +1260,9 @@ class FP_Connector(BaseConnector):
         deployment_id = param["deployment_id"]
         encoded_deployment_id = quote(deployment_id, safe="")
 
-        url = DEPLOYMENT_STATUS_ENDPOINT.format(domain_id=domain_uuid, task_id=encoded_deployment_id)
+        url = DEPLOYMENT_STATUS_ENDPOINT.format(
+            domain_id=domain_uuid, task_id=encoded_deployment_id
+        )
         ret_val, response = self._make_rest_call("get", url, action_result)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -1192,7 +1317,11 @@ class FP_Connector(BaseConnector):
         base_policy = param["base_policy"]
         domain_uuid = self.get_domain_id(param.get("domain_name"))
 
-        payload = {"name": name, "basePolicy": {"id": base_policy, "type": "IntrusionPolicy"}, "type": "IntrusionPolicy"}
+        payload = {
+            "name": name,
+            "basePolicy": {"id": base_policy, "type": "IntrusionPolicy"},
+            "type": "IntrusionPolicy",
+        }
         description = param.get("description")
         if description:
             payload["description"] = description
@@ -1232,7 +1361,9 @@ class FP_Connector(BaseConnector):
         if replicate_inspection_mode is not None:
             params = {"replicateInspectionMode": "true" if replicate_inspection_mode else "false"}
         url = INTRUSION_POLICY_ID_ENDPOINT.format(domain_id=domain_uuid, policy_id=policy_id)
-        ret_val, response = self._make_rest_call("put", url, action_result, json_body=payload, params=params)
+        ret_val, response = self._make_rest_call(
+            "put", url, action_result, json_body=payload, params=params
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1265,7 +1396,10 @@ class FP_Connector(BaseConnector):
         try:
             for parameter_name in FMC_IDENTIFIER_PARAMETERS.intersection(param):
                 parameter_value = param[parameter_name]
-                if parameter_value in (None, "") and (action_id, parameter_name) in OPTIONAL_EMPTY_FMC_IDENTIFIERS:
+                if (
+                    parameter_value in (None, "")
+                    and (action_id, parameter_name) in OPTIONAL_EMPTY_FMC_IDENTIFIERS
+                ):
                     continue
                 validate_fmc_identifier(parameter_value)
             for parameter_name in FMC_IDENTIFIER_LIST_PARAMETERS.intersection(param):
@@ -1273,7 +1407,9 @@ class FP_Connector(BaseConnector):
                 if parameter_value in (None, ""):
                     continue
                 if not isinstance(parameter_value, str):
-                    raise ValueError(f"Parameter '{parameter_name}' must be a comma-separated UUID list")
+                    raise ValueError(
+                        f"Parameter '{parameter_name}' must be a comma-separated UUID list"
+                    )
                 for identifier in parameter_value.split(","):
                     validate_fmc_identifier(identifier.strip())
             object_type = param.get("type")
