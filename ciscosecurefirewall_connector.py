@@ -56,7 +56,6 @@ from ciscosecurefirewall_consts import (
     TOKEN_KEY,
 )
 
-
 FMC_IDENTIFIER_PARAMETERS = frozenset(
     {"deployment_id", "network_group_id", "object_id", "policy_id", "rule_id"}
 )
