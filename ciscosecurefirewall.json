@@ -12,8 +12,8 @@
     "product_vendor": "Cisco Systems",
     "product_name": "Cisco Secure Firewall",
     "product_version_regex": ".*",
-    "min_phantom_version": "6.3.0",
-    "python_version": "3.9, 3.13",
+    "min_phantom_version": "7.0.0",
+    "python_version": "3.13",
     "logo": "logo_cisco.svg",
     "logo_dark": "logo_cisco_dark.svg",
     "fips_compliant": true,
@@ -3265,9 +3265,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }

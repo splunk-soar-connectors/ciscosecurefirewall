@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.0.1 <br>
 Product Vendor: Cisco Systems <br>
 Product Name: Cisco Secure Firewall <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app interfaces with Cisco Firepower devices to add, update and delete network objects, network object groups, access policies and access rules
 
