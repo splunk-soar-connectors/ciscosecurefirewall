@@ -1,4 +1,4 @@
-# File: ciscosecurefirewall_connector.py
+# This source file is ciscosecurefirewall_connector.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
